@@ -27,7 +27,7 @@ It is built on SoundCloud's **official documented API** with registered app cred
 
 - **Official API only** — `api.soundcloud.com` + `secure.soundcloud.com` OAuth. No `api-v2` scraping, no harvested client IDs, no terms violations.
 - **TypeScript-first** — full types ship in the package. No `@types/*` installs, no casting to `any`.
-- **Zero dependencies** — native `fetch`, nothing in `node_modules` at runtime. 4.5 KB min+gz.
+- **Zero dependencies** — native `fetch`, nothing in `node_modules` at runtime. 8 KB min+gz for the whole package.
 - **Production HTTP layer** — exponential backoff on 429/5xx and thrown `fetch` (network/DNS), `Retry-After` header respected, in-flight GET deduplication, pluggable cache interface, `onRetry` hook.
 - **Runtime portable** — inject your own `fetch` for Cloudflare Workers, Bun, Deno, and Edge runtimes.
 - **Raw escape hatch** — `sc.raw.get('/any/endpoint/{id}', { id })` calls anything in the spec, not just wrapped endpoints. Never blocked by a missing wrapper.
@@ -40,9 +40,10 @@ It is built on SoundCloud's **official documented API** with registered app cred
 
 | Feature | soundcloud-api-ts | soundcloud.ts | soundcloud-fetch |
 | --- | --- | --- | --- |
+| Maintained | ✅ | ❌ Archived Dec 2026 | ✅ |
 | TypeScript | ✅ Native | ✅ | ✅ |
 | Dependencies | **0** | 1 | 3 (lodash, cookie, undici) |
-| Bundle size (min+gz) | **4.5 KB** | ❌ unbundlable | 191 KB |
+| Bundle size (min+gz) | **8 KB** | ❌ unbundlable | 191 KB |
 | Auth method | **Official OAuth 2.1** | ⚠️ Scrapes client ID | ⚠️ Scrapes client ID |
 | PKCE support | ✅ | ❌ | ❌ |
 | Auto token refresh | ✅ | ❌ | ❌ |
