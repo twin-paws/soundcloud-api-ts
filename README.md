@@ -60,7 +60,7 @@ It is built on SoundCloud's **official documented API** with registered app cred
 
 > **Why does auth method matter?** `soundcloud.ts` and `soundcloud-fetch` scrape SoundCloud's undocumented `api-v2` and require harvesting a client ID from browser dev tools. This breaks whenever SoundCloud ships a frontend update, and the [API Terms of Use](https://developers.soundcloud.com/docs/api/terms-of-use) explicitly prohibit it: *"any attempt to circumvent this and obtain a new client ID and Security Code is strictly prohibited."*
 
-**Coming from `soundcloud.ts`?** See the [Migration Guide](docs/MIGRATING.md) — most changes are find-and-replace.
+**Coming from `soundcloud.ts`?** Its repository was archived in December 2026. The [Migration Guide](docs/MIGRATING.md) maps its methods and types to this package and covers what does not carry over: you need registered app credentials, and there is no track downloader.
 
 ## Install
 
