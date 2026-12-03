@@ -15,6 +15,10 @@
 
 The TypeScript SoundCloud API client built on the official API. Zero runtime dependencies, native `fetch`, OAuth 2.1 + PKCE, production-grade retry and deduplication, pluggable cache, raw escape hatch, and an interactive CLI.
 
+Built and maintained by [the sub delta](https://www.thesubdelta.com), where it runs in production. See [all our open source SoundCloud libraries](https://www.thesubdelta.com/open-source).
+
+**Used in production:** this package handles every SoundCloud API call and token refresh in the sub delta's discovery engine.
+
 ## Why This Package?
 
 Most TypeScript SoundCloud clients fall into one of two categories: unmaintained wrappers that predate OAuth 2.1, or scrapers that harvest undocumented `api-v2` client IDs from browser dev tools and break whenever SoundCloud ships a frontend update. soundcloud-api-ts is neither.
