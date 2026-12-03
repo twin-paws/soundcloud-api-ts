@@ -1,203 +1,206 @@
 # Migrating from soundcloud.ts
 
-Switching from `soundcloud.ts` to `soundcloud-api-ts`? Here's everything you need to know. The migration is straightforward — most changes are find-and-replace.
+The [`soundcloud.ts`](https://github.com/Moestash/soundcloud.ts) repository was archived in December 2026 and is no longer maintained. This guide maps its API (as of its final release, 0.7.4) to `soundcloud-api-ts`.
 
-## Why migrate?
+Read [Before you switch](#before-you-switch) first. The two packages talk to different APIs, so this is not a drop-in replacement, and for some uses it is not a replacement at all.
+
+## Before you switch
 
 | | soundcloud.ts | soundcloud-api-ts |
 |---|---|---|
-| Bundle size | ❌ Unbundlable (ffmpeg-static, ~70MB native binary) | **4.5 KB** min+gzip |
-| Dependencies | 1 (ffmpeg-static) | **0** |
-| Auth | Scrape client ID from browser devtools | Official OAuth 2.1 + PKCE |
-| API used | Undocumented `api-v2` (may violate ToS) | Official `api.soundcloud.com` |
-| Token refresh | Manual | Automatic on 401 |
-| Retry | None | Exponential backoff (429/5xx) |
-| CLI | None | `sc-cli` |
-| Typed errors | No | `SoundCloudError` with status, code, body |
-| Test coverage | Unknown | 100% |
-| Node.js | Any | ≥20 (native fetch) |
+| API | Undocumented `api-v2.soundcloud.com`, plus HTML scraping in the `*Alt` methods | Official `api.soundcloud.com` |
+| Credentials | None required: a client ID is scraped from soundcloud.com when omitted | A registered app (client ID and client secret) |
+| User auth | OAuth token copied from browser dev tools | OAuth 2.1 authorization code flow with PKCE |
+| Token refresh | None | Automatic on 401 |
+| Retries | None | Exponential backoff on 429/5xx and network errors, honours `Retry-After` |
+| Downloading tracks to disk | Yes (`util.download*`) | No: returns stream URLs only |
+| Typed errors | No | `SoundCloudError` |
+| Runtime dependencies | 1 (`browser-id3-writer`) | 0 |
+| Maintained | No (archived) | Yes |
 
-### The big ones
+Three things decide whether you can move:
 
-1. **No more native binary.** `soundcloud.ts` depends on `ffmpeg-static` which downloads a ~70MB platform-specific binary. This breaks in Docker, serverless, CI, and anywhere you can't run native binaries. `soundcloud-api-ts` is pure TypeScript.
+1. **You need a registered SoundCloud app.** `soundcloud-api-ts` only speaks the official API, which requires a client ID and client secret issued by SoundCloud ([soundcloud.com/you/apps](https://soundcloud.com/you/apps)). If you cannot get app credentials, this package will not work for you.
+2. **There is no downloader.** `downloadTrack`, `downloadTracks`, `downloadSearch`, `downloadLikes`, `downloadPlaylist` and `downloadSongCover` have no equivalent. You get stream URLs and handle playback yourself.
+3. **Response shapes differ.** The official API and `api-v2` return different JSON for the same resource. For example, v2 tracks carry `media.transcodings`; the official API exposes streams through a separate endpoint. Expect to adjust field access, not just method names.
 
-2. **Official API.** `soundcloud.ts` scrapes a client ID from SoundCloud's web app and hits their undocumented internal API. This breaks when SoundCloud changes their frontend (it has) and may violate their [Terms of Use](https://developers.soundcloud.com/docs/api/terms-of-use). We use the official registered-app OAuth flow.
+## Setup
 
-3. **Actually bundlable.** You can tree-shake, bundle, and deploy `soundcloud-api-ts` anywhere — Vercel, Cloudflare Workers, Deno, browser, whatever.
-
-## Setup differences
-
-### soundcloud.ts
 ```ts
-import SoundCloud from "soundcloud.ts";
+// soundcloud.ts
+import Soundcloud from "soundcloud.ts";
 
-// Scrapes client ID from SoundCloud's website
-const soundcloud = new SoundCloud();
-// or with a client ID you manually extracted from browser devtools
-const soundcloud = new SoundCloud("your-scraped-client-id");
+const soundcloud = new Soundcloud(); // scrapes a client ID
+const authed = new Soundcloud(clientId, oauthToken); // values copied from dev tools
 ```
 
-### soundcloud-api-ts
 ```ts
+// soundcloud-api-ts
 import { SoundCloudClient } from "soundcloud-api-ts";
 
-// Register your app at https://soundcloud.com/you/apps
 const sc = new SoundCloudClient({
-  clientId: "your-registered-client-id",
-  clientSecret: "your-client-secret",
-  redirectUri: "https://yourapp.com/callback",
+  clientId: process.env.SOUNDCLOUD_CLIENT_ID!,
+  clientSecret: process.env.SOUNDCLOUD_CLIENT_SECRET!,
+  redirectUri: "https://yourapp.com/callback", // only needed for user login
 });
 
-// Get a token (client credentials for server-side, OAuth for user actions)
+// Client-credentials token: enough for public tracks, users, playlists, search and resolve
 const token = await sc.auth.getClientToken();
-sc.setToken(token.access_token);
+sc.setToken(token.access_token, token.refresh_token);
 ```
 
-> **"But I don't have registered app credentials!"**
-> Register at [soundcloud.com/you/apps](https://soundcloud.com/you/apps). It's free and takes 2 minutes. This is the official, supported way to use the SoundCloud API.
+Cache that token and renew it with the refresh token rather than minting a new one on every start; new client-credentials exchanges are rate-limited. See the [auth guide](auth-guide.md) for that and for the user login flow.
 
-## API mapping
+## URLs and IDs
 
-### Tracks
+Every `soundcloud.ts` method accepts a URL, a `user/track` shorthand, or a numeric ID, and resolves it for you. `soundcloud-api-ts` methods take an ID or URN. If you start from a URL, resolve it first:
 
 ```ts
 // soundcloud.ts
 const track = await soundcloud.tracks.get("https://soundcloud.com/artist/track");
-const track = await soundcloud.tracks.getV2(trackId);
-const search = await soundcloud.tracks.searchV2("query");
+const id = await soundcloud.resolve.get("https://soundcloud.com/artist/track");
 
 // soundcloud-api-ts
-const track = await sc.resolve.resolve("https://soundcloud.com/artist/track");
-const track = await sc.tracks.getTrack(trackId);
-const search = await sc.search.tracks("query");
+import { scFetchUrl, type SoundCloudTrack } from "soundcloud-api-ts";
+
+// resolveUrl returns the API URL of the resource, not the resource itself
+const apiUrl = await sc.resolve.resolveUrl("https://soundcloud.com/artist/track");
+const track = await scFetchUrl<SoundCloudTrack>(apiUrl, token.access_token);
 ```
+
+The `user/track` shorthand is not supported; pass a full `https://soundcloud.com/...` URL.
+
+## Method mapping
+
+### Tracks
+
+| soundcloud.ts | soundcloud-api-ts | Notes |
+|---|---|---|
+| `tracks.get(idOrUrl)` | `sc.tracks.getTrack(id)` | Resolve URLs first |
+| `tracks.getArray(ids)` | `sc.tracks.getTracks(ids)` | One request, max 200 IDs; chunk larger lists yourself |
+| `tracks.search({ q })` | `sc.search.tracks(query, pageNumber?, { limit?, access? })` | v2-only filters are not available |
+| `tracks.comments(idOrUrl)` | `sc.tracks.getComments(id, limit?)` | Returns one page; see [Pagination](#pagination) |
+| `tracks.related(idOrUrl, limit?)` | `sc.tracks.getRelated(id, limit?)` | |
+| `tracks.getAlt(url)`, `tracks.searchAlt(query)` | — | HTML scraping; use the methods above |
 
 ### Users
 
-```ts
-// soundcloud.ts
-const user = await soundcloud.users.getV2(userId);
-const search = await soundcloud.users.searchV2("query");
-const tracks = await soundcloud.users.tracksV2(userId);
-
-// soundcloud-api-ts
-const user = await sc.users.getUser(userId);
-const search = await sc.search.users("query");
-const tracks = await sc.users.getTracks(userId);
-```
+| soundcloud.ts | soundcloud-api-ts | Notes |
+|---|---|---|
+| `users.get(idOrUrl)` | `sc.users.getUser(id)` | |
+| `users.search({ q })` | `sc.search.users(query, pageNumber?, { limit? })` | |
+| `users.tracks(idOrUrl)` | `sc.users.getTracks(id, limit?)` | Returns one page |
+| `users.playlists(idOrUrl)` | `sc.users.getPlaylists(id, limit?)` | Returns one page |
+| `users.likes(idOrUrl, limit?)` | `sc.users.getLikesTracks(id, limit?)` | Returns one page |
+| `users.following(idOrUrl, limit?)` | `sc.users.getFollowings(id, limit?)` | Returns one page |
+| `users.webProfiles(idOrUrl)` | `sc.users.getWebProfiles(id)` | |
+| `users.getAlt(url)`, `users.searchAlt(query)` | — | HTML scraping |
 
 ### Playlists
 
-```ts
-// soundcloud.ts
-const playlist = await soundcloud.playlists.getV2(playlistId);
-const search = await soundcloud.playlists.searchV2("query");
+| soundcloud.ts | soundcloud-api-ts | Notes |
+|---|---|---|
+| `playlists.get(idOrUrl)` | `sc.playlists.getPlaylist(id)` | |
+| `playlists.search({ q })` | `sc.search.playlists(query, pageNumber?, { limit? })` | |
+| `playlists.fetch(playlist)` | `sc.playlists.getTracks(id, limit?, offset?)` | Returns one page of the playlist's tracks |
+| `playlists.getAlt(url)`, `playlists.searchAlt(query)` | — | HTML scraping |
 
-// soundcloud-api-ts
-const playlist = await sc.playlists.getPlaylist(playlistId);
-const search = await sc.search.playlists("query");
-```
+### Comments, streaming and downloads
 
-### Streaming
-
-```ts
-// soundcloud.ts — downloads via ffmpeg (native binary required)
-const stream = await soundcloud.util.streamTrack("https://soundcloud.com/artist/track");
-await soundcloud.util.downloadTrack("https://soundcloud.com/artist/track", "output.mp3");
-
-// soundcloud-api-ts — returns stream URLs (you handle playback)
-const streams = await sc.tracks.getStreams(trackId);
-// streams.http_mp3_128_url, streams.hls_mp3_128_url, etc.
-```
-
-> **Note:** `soundcloud-api-ts` returns stream URLs rather than downloading files. This is intentional — it keeps the package zero-dep and lets you choose your own playback/download method. Pipe the URL to `ffmpeg`, `fetch`, or any audio library.
-
-### Resolve (URL → resource)
+| soundcloud.ts | soundcloud-api-ts | Notes |
+|---|---|---|
+| `comments.get(commentId)` | — | No single-comment lookup; list them with `sc.tracks.getComments(trackId)` |
+| `util.streamLink(track)` | `sc.tracks.getStreamUrl(id)` or `sc.tracks.getStreams(id)` | `getStreams` returns every available format |
+| `util.streamTrack(track)` | — | Fetch the stream URL yourself to get a readable stream |
+| `util.download*` | — | Not provided |
 
 ```ts
 // soundcloud.ts
-const result = await soundcloud.resolve.getV2("https://soundcloud.com/...");
+const readable = await soundcloud.util.streamTrack("artist/track");
 
 // soundcloud-api-ts
-const result = await sc.resolve.resolve("https://soundcloud.com/...");
+const url = await sc.tracks.getStreamUrl(trackId);
+const response = await fetch(url);
+const readable = response.body; // a web ReadableStream
 ```
 
-### Me (authenticated user)
+## Things soundcloud.ts did not have
+
+A user token from the OAuth flow unlocks the write and `/me` endpoints:
 
 ```ts
-// soundcloud.ts — no built-in user auth flow
-
-// soundcloud-api-ts — full OAuth 2.1 + PKCE
 const me = await sc.me.getMe();
-const likes = await sc.me.getLikes();
-const playlists = await sc.me.getPlaylists();
-const followings = await sc.me.getFollowings();
+const likes = await sc.me.getLikesTracks();
+await sc.likes.likeTrack(trackId);
+await sc.me.follow(userId);
+await sc.playlists.create({ title: "New playlist" });
 ```
+
+`sc.raw` calls any official endpoint that has no wrapper yet. See the [README](../README.md) for the full method list.
 
 ## Pagination
 
+`soundcloud.ts` follows `next_href` inside `users.tracks`, `users.playlists`, `users.likes`, `users.following` and `tracks.comments`, and returns everything as one array. `soundcloud-api-ts` returns a single page (`{ collection, next_href }`) unless you ask for more:
+
 ```ts
-// soundcloud.ts — manual offset/limit
-const page1 = await soundcloud.tracks.searchV2("query", 10, 0);
-const page2 = await soundcloud.tracks.searchV2("query", 10, 10);
+// soundcloud.ts: every track, however many requests that takes
+const tracks = await soundcloud.users.tracks(userId);
 
-// soundcloud-api-ts — async iterators
-import { fetchAll, paginate } from "soundcloud-api-ts";
+// soundcloud-api-ts: the same, explicitly
+const tracks = await sc.fetchAll(() => sc.users.getTracks(userId));
 
-// Get all results
-const allTracks = await fetchAll((params) => sc.search.tracks("query", params));
+// or bounded
+const first100 = await sc.fetchAll(() => sc.users.getTracks(userId), { maxItems: 100 });
 
-// Or iterate page by page
-for await (const page of paginate((params) => sc.search.tracks("query", params))) {
-  console.log(page.collection);
+// or one item at a time
+for await (const track of sc.paginateItems(() => sc.users.getTracks(userId))) {
+  console.log(track.title);
 }
 ```
 
-## Error handling
+## Errors
+
+`soundcloud.ts` surfaces failures as whatever the underlying request threw. `soundcloud-api-ts` throws `SoundCloudError`:
 
 ```ts
-// soundcloud.ts — generic errors
-try {
-  await soundcloud.tracks.getV2(999999999);
-} catch (e) {
-  // Untyped error, good luck
-}
-
-// soundcloud-api-ts — structured errors
 import { SoundCloudError } from "soundcloud-api-ts";
 
 try {
-  await sc.tracks.getTrack(999999999);
-} catch (e) {
-  if (e instanceof SoundCloudError) {
-    console.log(e.status);  // 404
-    console.log(e.code);    // "not_found"
-    console.log(e.body);    // Raw response body
+  await sc.tracks.getTrack(trackId);
+} catch (err) {
+  if (err instanceof SoundCloudError) {
+    if (err.isNotFound) { /* 404 */ }
+    if (err.isRateLimited) { /* 429, after retries were exhausted */ }
+    console.log(err.status, err.errorCode, err.body);
   }
 }
 ```
 
-## Type differences
+## Types
 
-Types are named differently but map cleanly:
+Note the capital `C`. The names line up, but the fields inside them follow the official API, not v2.
 
 | soundcloud.ts | soundcloud-api-ts |
 |---|---|
-| `SoundcloudTrackV2` | `SoundCloudTrack` |
-| `SoundcloudUserV2` | `SoundCloudUser` |
-| `SoundcloudPlaylistV2` | `SoundCloudPlaylist` |
-| `SoundcloudTrackSearchV2` | `SoundCloudSearchResult<SoundCloudTrack>` |
-| (no typed errors) | `SoundCloudError` |
-| (no token types) | `SoundCloudToken` |
+| `SoundcloudTrack` | `SoundCloudTrack` |
+| `SoundcloudUser` | `SoundCloudUser` |
+| `SoundcloudPlaylist` | `SoundCloudPlaylist` |
+| `SoundcloudComment` | `SoundCloudComment` |
+| `SoundcloudWebProfile` | `SoundCloudWebProfile` |
+| `SoundcloudTrackSearch`, `SoundcloudUserSearch`, `SoundcloudPlaylistSearch` | `SoundCloudPaginatedResponse<T>` |
+| `SoundcloudTranscoding` | `SoundCloudStreams` (from `getStreams`) |
+| — | `SoundCloudToken`, `SoundCloudError` |
 
-## TL;DR
+## Checklist
 
-1. `npm uninstall soundcloud.ts && npm install soundcloud-api-ts`
-2. Register your app at [soundcloud.com/you/apps](https://soundcloud.com/you/apps)
-3. Replace `new SoundCloud()` with `new SoundCloudClient({ clientId, clientSecret, redirectUri })`
-4. Replace `.getV2()` / `.searchV2()` with the clean method names above
-5. Enjoy zero deps, 4.5 KB bundles, and an API that won't break when SoundCloud redesigns their website
+1. Get app credentials from SoundCloud.
+2. `npm uninstall soundcloud.ts && npm install soundcloud-api-ts`
+3. Replace `new Soundcloud()` with `new SoundCloudClient({ clientId, clientSecret })` and set a client-credentials token.
+4. Resolve URLs to IDs where you were passing URLs or shorthands.
+5. Rename methods using the tables above, and wrap list calls in `sc.fetchAll` where you relied on getting every page.
+6. Fix field access where the official response differs from v2.
+7. Replace any `util.download*` usage with your own handling of the stream URL.
 
 ---
 
-Questions? [Open an issue](https://github.com/twin-paws/soundcloud-api-ts/issues) or check the [full API docs](https://twin-paws.github.io/soundcloud-api-ts/).
+Questions? [Open an issue](https://github.com/twin-paws/soundcloud-api-ts/issues) or see the [full API docs](https://twin-paws.github.io/soundcloud-api-ts/).
