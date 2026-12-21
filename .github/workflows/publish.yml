@@ -11,22 +11,21 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: 22
-      - uses: pnpm/action-setup@v4
+          node-version: 24
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v6
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Lint
-        run: pnpm lint
+        run: pnpm run --if-present lint
       - name: Type check
         run: pnpm typecheck
       - name: Test
         run: pnpm test
       - name: Build
         run: pnpm build
-      - name: Update npm to latest
-        run: npm install -g npm@latest
-      - name: Publish
+      - name: Publish to npm with Trusted Publishing
         run: npm publish --provenance --access public
