@@ -95,6 +95,20 @@ export interface SoundCloudUser {
   myspace_name: string | null;
 }
 
+/** Current upload limits for the authenticated account. */
+export interface SoundCloudUploadEligibility {
+  upload_allowed: boolean;
+  /** Earliest possible resume time, null when allowed or unknown. */
+  resume_at: string | null;
+  /** Zero at the limit, null when unlimited. */
+  remaining_uploads: number | null;
+  /** Zero at the limit, null when unlimited. */
+  remaining_duration_seconds: number | null;
+}
+
+/** Likes lists include the timestamp only for the authenticated user's own likes. */
+export type SoundCloudLiked<T> = T & { liked_at?: string };
+
 /**
  * Extended user profile returned by the `/me` endpoint, including private account details.
  *
@@ -111,6 +125,8 @@ export interface SoundCloudMe extends SoundCloudUser {
   private_tracks_count: number;
   /** Upload quota information for the authenticated user */
   quota: SoundCloudQuota;
+  /** Null when SoundCloud cannot determine eligibility. */
+  upload_eligibility?: SoundCloudUploadEligibility | null;
   /** Remaining upload time in seconds, or null if unlimited */
   upload_seconds_left: number | null;
 }
@@ -174,6 +190,10 @@ export interface SoundCloudTrack {
   comment_count: number;
   /** Whether commenting is enabled on this track */
   commentable: boolean;
+  /** Set to false to hide play and favorite counts. */
+  reveal_stats?: boolean;
+  /** Set to false to hide comments. */
+  reveal_comments?: boolean;
   /** ISO 8601 timestamp of when the track was uploaded */
   created_at: string;
   /** The track's description text */

@@ -332,7 +332,15 @@ const tracks = await searchTracks(token.access_token, "lo-fi");
 const authUrl = getAuthorizationUrl("clientId", "https://yourapp.com/callback", { state: "xyz" });
 ```
 
+Set `reveal_stats` or `reveal_comments` to false on track upload or update to hide counts or comments. Use `artist` on upload and `metadata_artist` on update. Track updates and playlist creation accept a Blob or File in `artwork_data` and switch to multipart when provided.
+
 ## Types
+
+Likes lists return `SoundCloudLiked<T>`. The optional `liked_at` timestamp is available only for the authenticated user's own likes.
+
+Check `(await sc.me.getMe()).upload_eligibility` before uploading. A null value means eligibility is unknown. When `upload_allowed` is false, check `resume_at`. For both remaining uploads and remaining seconds, zero means the limit was reached and null means unlimited.
+
+An upload can still fail with HTTP 429. Check `err.errorCode === "track_creation_limit_reached"` on a `SoundCloudError` to distinguish an uploader limit from app rate limiting. The next possible upload time is in `err.body?.resume_at` when known.
 
 All response types match the SoundCloud API spec:
 

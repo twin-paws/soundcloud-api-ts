@@ -10,7 +10,7 @@ export { InFlightDeduper } from "./client/dedupe.js";
 export { IMPLEMENTED_OPERATIONS, IMPLEMENTED_ROUTES } from "./client/registry.js";
 
 // Errors
-export { SoundCloudError } from "./errors.js";
+export { SoundCloudError, type SoundCloudErrorBody } from "./errors.js";
 export { paginate, paginateItems, fetchAll } from "./client/paginate.js";
 
 // Types
@@ -18,6 +18,8 @@ export type {
   SoundCloudToken,
   SoundCloudUser,
   SoundCloudMe,
+  SoundCloudUploadEligibility,
+  SoundCloudLiked,
   SoundCloudQuota,
   SoundCloudSubscription,
   SoundCloudSubscriptionProduct,

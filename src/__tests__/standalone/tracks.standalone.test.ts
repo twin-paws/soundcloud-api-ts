@@ -174,6 +174,8 @@ describe("uploadTrack", () => {
       streamable: true,
       downloadable: false,
       commentable: true,
+      reveal_stats: false,
+      reveal_comments: true,
       artwork_data: new Uint8Array([9, 9]),
     });
     expect(fn.mock.calls[0][0]).toContain("/tracks");
@@ -181,6 +183,8 @@ describe("uploadTrack", () => {
     expect(fn.mock.calls[0][1].body).toBeInstanceOf(FormData);
     const form = fn.mock.calls[0][1].body as FormData;
     expect(form.get("track[title]")).toBe("Up");
+    expect(form.get("track[reveal_stats]")).toBe("false");
+    expect(form.get("track[reveal_comments]")).toBe("true");
     expect(form.get("track[artwork_data]")).toBeTruthy();
   });
 

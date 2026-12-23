@@ -1,3 +1,4 @@
+import { metadataBody } from "../utils/metadataBody.js";
 import { scFetch } from "../client/http.js";
 import type { SoundCloudPlaylist } from "../types/api.js";
 
@@ -5,6 +6,9 @@ import type { SoundCloudPlaylist } from "../types/api.js";
  * Parameters for creating a new playlist via {@link createPlaylist}.
  */
 export interface CreatePlaylistParams {
+  /** Supply a Blob or File to include artwork on creation. */
+  artwork_data?: Blob;
+  permalink_url?: string;
   /** Playlist title (required) */
   title: string;
   /** Playlist description */
@@ -67,5 +71,5 @@ export const createPlaylist = (
     path: "/playlists",
     method: "POST",
     token,
-    body: { playlist: params },
+    body: metadataBody("playlist", params),
   });

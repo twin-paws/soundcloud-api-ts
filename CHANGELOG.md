@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.17.0] - 2026-12-22
+
+### Added
+
+- Likes lists for tracks, playlists and system playlists now expose an optional `liked_at` timestamp for the authenticated user's own likes.
+- The authenticated profile includes `upload_eligibility`. For upload errors with code `track_creation_limit_reached`, check `error.body?.resume_at` for the next possible upload time.
+- Track uploads and updates accept `reveal_stats` and `reveal_comments` to control quiet mode. Track updates also support `metadata_artist`, `permalink`, `embeddable_by`, `release_date`, `streamable` and `commentable`.
+- Track updates and playlist creation accept artwork as a Blob or File. Playlist creation and updates also accept `permalink_url`.
+- Exported the `SoundCloudLiked<T>`, `SoundCloudUploadEligibility` and `SoundCloudErrorBody` types.
+
 ## [1.16.0] - 2026-11-22
 
 Tracks SoundCloud's September 2026 OpenAPI updates (system playlists / stations, `POST /disconnect`). All additive.

@@ -5,6 +5,7 @@ import type { SoundCloudPlaylist } from "../types/api.js";
  * Parameters for updating a playlist via {@link updatePlaylist}.
  */
 export interface UpdatePlaylistParams {
+  permalink_url?: string;
   /** New playlist title */
   title?: string;
   /** New playlist description */

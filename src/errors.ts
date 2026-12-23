@@ -34,6 +34,8 @@ export interface SoundCloudErrorBody {
   error?: string | null;
   /** Machine-readable error code (e.g. "invalid_client") */
   error_code?: string;
+  /** When track creation can resume after track_creation_limit_reached, null if unknown. */
+  resume_at?: string | null;
   /** OAuth error description, present in `/oauth/token` error responses */
   error_description?: string;
 }

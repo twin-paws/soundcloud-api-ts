@@ -1,4 +1,4 @@
-# soundcloud-api-ts v1.16.0
+# soundcloud-api-ts v1.17.0
 
 > A TypeScript client for the SoundCloud API. Zero dependencies, native fetch, full OAuth 2.1 + PKCE support via `secure.soundcloud.com`.
 
@@ -98,11 +98,11 @@ function getUserTracks(token: string, userId: string | number, limit?: number): 
 
 function getUserPlaylists(token: string, userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
 
-function getUserLikesTracks(token: string, userId: string | number, limit?: number, cursor?: string): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
+function getUserLikesTracks(token: string, userId: string | number, limit?: number, cursor?: string): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudTrack>>>
 
-function getUserLikesPlaylists(token: string, userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
+function getUserLikesPlaylists(token: string, userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudPlaylist>>>
 
-function getUserLikesSystemPlaylists(token: string, userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudSystemPlaylist>>
+function getUserLikesSystemPlaylists(token: string, userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudSystemPlaylist>>>
 
 function getUserWebProfiles(token: string, userId: string | number): Promise<SoundCloudWebProfile[]>
 
@@ -199,11 +199,11 @@ function getMeRepostsTracks(token: string, limit?: number): Promise<SoundCloudPa
 
 function getMeRepostsPlaylists(token: string, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
 
-function getMeLikesTracks(token: string, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
+function getMeLikesTracks(token: string, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudTrack>>>
 
-function getMeLikesPlaylists(token: string, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
+function getMeLikesPlaylists(token: string, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudPlaylist>>>
 
-function getMeLikesSystemPlaylists(token: string, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudSystemPlaylist>>
+function getMeLikesSystemPlaylists(token: string, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudSystemPlaylist>>>
 
 function getMeFollowings(token: string, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudUser>>
 
@@ -436,9 +436,9 @@ getFeedTracks(limit?: number, options?: TokenOption & { access?: string }): Prom
 getRecentlyPlayedTracks(options?: TokenOption & { access?: string }): Promise<SoundCloudTrack[]>  // last 25
 getRepostsTracks(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
 getRepostsPlaylists(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
-getLikesTracks(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
-getLikesPlaylists(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
-getLikesSystemPlaylists(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudSystemPlaylist>>
+getLikesTracks(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudTrack>>>
+getLikesPlaylists(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudPlaylist>>>
+getLikesSystemPlaylists(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudSystemPlaylist>>>
 getFollowings(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudUser>>
 getFollowingsTracks(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
 follow(userUrn: string | number, options?: TokenOption): Promise<void>
@@ -457,9 +457,9 @@ getFollowers(userId: string | number, limit?: number, options?: TokenOption): Pr
 getFollowings(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudUser>>
 getTracks(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
 getPlaylists(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
-getLikesTracks(userId: string | number, limit?: number, cursor?: string, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
-getLikesPlaylists(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
-getLikesSystemPlaylists(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudSystemPlaylist>>
+getLikesTracks(userId: string | number, limit?: number, cursor?: string, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudTrack>>>
+getLikesPlaylists(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudPlaylist>>>
+getLikesSystemPlaylists(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudSystemPlaylist>>>
 getWebProfiles(userId: string | number, options?: TokenOption): Promise<SoundCloudWebProfile[]>
 getRelated(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudUser>>
 getRepostsTracks(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
@@ -560,6 +560,8 @@ interface SoundCloudErrorBody {
   errors?: Array<{ error_message?: string }>;
   error?: string | null;
   error_code?: string;
+  /** When track creation can resume after track_creation_limit_reached, null if unknown. */
+  resume_at?: string | null;
   error_description?: string;
 }
 ```
@@ -570,6 +572,20 @@ interface SoundCloudErrorBody {
 
 ```ts
 interface UpdateTrackParams {
+  permalink?: string;
+  embeddable_by?: "all" | "me" | "none";
+  /** Release date in yyyy-mm-dd format. */
+  release_date?: string;
+  streamable?: boolean;
+  commentable?: boolean;
+  /** Artist name when different from the uploader. */
+  metadata_artist?: string;
+  /** Supply a Blob or File to update artwork using multipart form data. */
+  artwork_data?: Blob;
+  /** Set to false to hide play and favorite counts. */
+  reveal_stats?: boolean;
+  /** Set to false to hide comments. */
+  reveal_comments?: boolean;
   title?: string;
   description?: string;
   genre?: string;
@@ -578,6 +594,10 @@ interface UpdateTrackParams {
 }
 
 interface UploadTrackParams {
+  /** Set to false to hide play and favorite counts. */
+  reveal_stats?: boolean;
+  /** Set to false to hide comments. */
+  reveal_comments?: boolean;
   title: string;
   asset_data: Blob | File | Uint8Array | ArrayBuffer;
   filename?: string;
@@ -611,6 +631,9 @@ interface StorefrontUpdateParams {
 type StorefrontType = "digital" | "vinyl" | "cd" | "cassette" | "apparel" | "sample_pack" | "subscription" | "live_event" | "live_stream" | "other";
 
 interface CreatePlaylistParams {
+  /** Supply a Blob or File to include artwork on creation. */
+  artwork_data?: Blob;
+  permalink_url?: string;
   title: string;
   description?: string;
   sharing?: "public" | "private";
@@ -619,6 +642,7 @@ interface CreatePlaylistParams {
 }
 
 interface UpdatePlaylistParams {
+  permalink_url?: string;
   title?: string;
   description?: string;
   sharing?: "public" | "private";
@@ -674,12 +698,28 @@ interface SoundCloudUser {
   comments_count: number;
 }
 
+/** Current upload limits for the authenticated account. */
+export interface SoundCloudUploadEligibility {
+  upload_allowed: boolean;
+  /** Earliest possible resume time, null when allowed or unknown. */
+  resume_at: string | null;
+  /** Zero at the limit, null when unlimited. */
+  remaining_uploads: number | null;
+  /** Zero at the limit, null when unlimited. */
+  remaining_duration_seconds: number | null;
+}
+
+/** Likes lists include the timestamp only for the authenticated user's own likes. */
+export type SoundCloudLiked<T> = T & { liked_at?: string };
+
 interface SoundCloudMe extends SoundCloudUser {
   locale: string | null;
   primary_email_confirmed: boolean;
   private_playlists_count: number;
   private_tracks_count: number;
   quota: SoundCloudQuota;
+  /** Null when SoundCloud cannot determine eligibility. */
+  upload_eligibility?: SoundCloudUploadEligibility | null;
   upload_seconds_left: number | null;
 }
 
@@ -719,6 +759,10 @@ interface SoundCloudTrack {
   bpm: number;
   comment_count: number;
   commentable: boolean;
+  /** Set to false to hide play and favorite counts. */
+  reveal_stats?: boolean;
+  /** Set to false to hide comments. */
+  reveal_comments?: boolean;
   download_count: number;
   download_url: string;
   downloadable: boolean;

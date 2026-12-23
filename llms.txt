@@ -1,4 +1,4 @@
-# soundcloud-api-ts v1.16.0
+# soundcloud-api-ts v1.17.0
 
 > A TypeScript client for the SoundCloud API. Zero dependencies, native fetch, full OAuth 2.1 + PKCE support via `secure.soundcloud.com`.
 
@@ -61,6 +61,7 @@ Paginated responses return `SoundCloudPaginatedResponse<T>` with `collection: T[
     getRelatedPage(trackId, options?: { limit?, access?, token? }): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
     getStreamUrl(trackId: string | number): Promise<string>   // 302 Location
     getPreviewUrl(trackId: string | number): Promise<string>  // 302 Location
+    // Upload and update support reveal_stats and reveal_comments. Track updates and playlist creation accept artwork_data (Blob).
     upload(params: UploadTrackParams): Promise<SoundCloudTrack>  // user token; multipart
     updateStorefront(trackId, params: StorefrontUpdateParams): Promise<SoundCloudStorefront>
     update(trackId: string | number, params: UpdateTrackParams): Promise<SoundCloudTrack>
@@ -73,9 +74,9 @@ Paginated responses return `SoundCloudPaginatedResponse<T>` with `collection: T[
     getFollowings(userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudUser>>
     getTracks(userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
     getPlaylists(userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
-    getLikesTracks(userId: string | number, limit?: number, cursor?: string): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
-    getLikesPlaylists(userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
-    getLikesSystemPlaylists(userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudSystemPlaylist>>
+    getLikesTracks(userId: string | number, limit?: number, cursor?: string): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudTrack>>>
+    getLikesPlaylists(userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudPlaylist>>>
+    getLikesSystemPlaylists(userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudSystemPlaylist>>>
     getWebProfiles(userId: string | number): Promise<SoundCloudWebProfile[]>
     getRelated(userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudUser>>
     getRepostsTracks(userId: string | number, limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
@@ -100,6 +101,9 @@ Paginated responses return `SoundCloudPaginatedResponse<T>` with `collection: T[
 ### Me — Authenticated User (sc.me)
 
     getMe(): Promise<SoundCloudMe>
+    // upload_eligibility may be null (unknown). Check upload_allowed, resume_at, remaining_uploads and remaining_duration_seconds.
+    // SoundCloudLiked<T> adds optional liked_at for the signed-in user's own likes.
+    // Upload 429 with errorCode "track_creation_limit_reached" may include body.resume_at.
     getActivities(limit?: number): Promise<SoundCloudActivitiesResponse>  // deprecated — prefer getFeed
     getActivitiesOwn(limit?: number): Promise<SoundCloudActivitiesResponse>
     getActivitiesTracks(limit?: number): Promise<SoundCloudActivitiesResponse>
@@ -108,9 +112,9 @@ Paginated responses return `SoundCloudPaginatedResponse<T>` with `collection: T[
     getRecentlyPlayedTracks(options?: { access? }): Promise<SoundCloudTrack[]>  // last 25; no pagination
     getRepostsTracks(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
     getRepostsPlaylists(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
-    getLikesTracks(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
-    getLikesPlaylists(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>>
-    getLikesSystemPlaylists(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudSystemPlaylist>>
+    getLikesTracks(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudTrack>>>
+    getLikesPlaylists(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudPlaylist>>>
+    getLikesSystemPlaylists(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudSystemPlaylist>>>
     getFollowings(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudUser>>
     getFollowingsTracks(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>>
     getFollowers(limit?: number): Promise<SoundCloudPaginatedResponse<SoundCloudUser>>

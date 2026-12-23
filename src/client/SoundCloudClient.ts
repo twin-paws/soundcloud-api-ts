@@ -1,3 +1,4 @@
+import { metadataBody } from "../utils/metadataBody.js";
 import { scFetch, scFetchUrl, type AutoRefreshContext, type RetryConfig, type RetryInfo, type SCRequestTelemetry } from "./http.js";
 import { toBase64 } from "../utils/base64.js";
 import { paginate, paginateItems, fetchAll } from "./paginate.js";
@@ -8,6 +9,7 @@ import type {
   SoundCloudToken,
   SoundCloudUser,
   SoundCloudMe,
+  SoundCloudLiked,
   SoundCloudTrack,
   SoundCloudPlaylist,
   SoundCloudSystemPlaylist,
@@ -668,7 +670,7 @@ export namespace SoundCloudClient {
      *
      * @see https://developers.soundcloud.com/docs/api/explorer/open-api#/me/get_me_likes_tracks
      */
-    async getLikesTracks(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>> {
+    async getLikesTracks(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudTrack>>> {
       const t = resolveToken(this.getToken, options?.token);
       return this.fetch({ path: `/me/likes/tracks?${limit ? `limit=${limit}&` : ""}linked_partitioning=true`, method: "GET", token: t });
     }
@@ -683,7 +685,7 @@ export namespace SoundCloudClient {
      *
      * @see https://developers.soundcloud.com/docs/api/explorer/open-api#/me/get_me_likes_playlists
      */
-    async getLikesPlaylists(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>> {
+    async getLikesPlaylists(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudPlaylist>>> {
       const t = resolveToken(this.getToken, options?.token);
       return this.fetch({ path: `/me/likes/playlists?${limit ? `limit=${limit}&` : ""}linked_partitioning=true`, method: "GET", token: t });
     }
@@ -698,7 +700,7 @@ export namespace SoundCloudClient {
      *
      * @see https://developers.soundcloud.com/docs/api/explorer/open-api#/me
      */
-    async getLikesSystemPlaylists(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudSystemPlaylist>> {
+    async getLikesSystemPlaylists(limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudSystemPlaylist>>> {
       const t = resolveToken(this.getToken, options?.token);
       return this.fetch({ path: `/me/likes/system-playlists?${limit ? `limit=${limit}&` : ""}linked_partitioning=true`, method: "GET", token: t });
     }
@@ -945,7 +947,7 @@ export namespace SoundCloudClient {
      *
      * @see https://developers.soundcloud.com/docs/api/explorer/open-api#/users/get_users__user_id__likes_tracks
      */
-    async getLikesTracks(userId: string | number, limit?: number, cursor?: string, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>> {
+    async getLikesTracks(userId: string | number, limit?: number, cursor?: string, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudTrack>>> {
       const t = resolveToken(this.getToken, options?.token);
       return this.fetch({ path: `/users/${userId}/likes/tracks?${limit ? `limit=${limit}&` : ""}${cursor ? `cursor=${cursor}&` : ""}linked_partitioning=true`, method: "GET", token: t });
     }
@@ -961,7 +963,7 @@ export namespace SoundCloudClient {
      *
      * @see https://developers.soundcloud.com/docs/api/explorer/open-api#/users/get_users__user_id__likes_playlists
      */
-    async getLikesPlaylists(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudPlaylist>> {
+    async getLikesPlaylists(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudPlaylist>>> {
       const t = resolveToken(this.getToken, options?.token);
       return this.fetch({ path: `/users/${userId}/likes/playlists?${limit ? `limit=${limit}&` : ""}linked_partitioning=true`, method: "GET", token: t });
     }
@@ -977,7 +979,7 @@ export namespace SoundCloudClient {
      *
      * @see https://developers.soundcloud.com/docs/api/explorer/open-api#/users
      */
-    async getLikesSystemPlaylists(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudSystemPlaylist>> {
+    async getLikesSystemPlaylists(userId: string | number, limit?: number, options?: TokenOption): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudSystemPlaylist>>> {
       const t = resolveToken(this.getToken, options?.token);
       return this.fetch({ path: `/users/${userId}/likes/system-playlists?${limit ? `limit=${limit}&` : ""}linked_partitioning=true`, method: "GET", token: t });
     }
@@ -1292,7 +1294,7 @@ export namespace SoundCloudClient {
      */
     async update(trackId: string | number, params: UpdateTrackParams, options?: TokenOption): Promise<SoundCloudTrack> {
       const t = resolveToken(this.getToken, options?.token);
-      return this.fetch<SoundCloudTrack>({ path: `/tracks/${trackId}`, method: "PUT", token: t, body: { track: params } });
+      return this.fetch<SoundCloudTrack>({ path: `/tracks/${trackId}`, method: "PUT", token: t, body: metadataBody("track", params) });
     }
 
     /**
@@ -1423,7 +1425,7 @@ export namespace SoundCloudClient {
      */
     async create(params: CreatePlaylistParams, options?: TokenOption): Promise<SoundCloudPlaylist> {
       const t = resolveToken(this.getToken, options?.token);
-      return this.fetch<SoundCloudPlaylist>({ path: "/playlists", method: "POST", token: t, body: { playlist: params } });
+      return this.fetch<SoundCloudPlaylist>({ path: "/playlists", method: "POST", token: t, body: metadataBody("playlist", params) });
     }
 
     /**

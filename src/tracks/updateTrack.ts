@@ -1,3 +1,4 @@
+import { metadataBody } from "../utils/metadataBody.js";
 import { scFetch } from "../client/http.js";
 import type { SoundCloudTrack } from "../types/api.js";
 
@@ -5,6 +6,20 @@ import type { SoundCloudTrack } from "../types/api.js";
  * Parameters for updating a track's metadata via {@link updateTrack}.
  */
 export interface UpdateTrackParams {
+  permalink?: string;
+  embeddable_by?: "all" | "me" | "none";
+  /** Release date in yyyy-mm-dd format. */
+  release_date?: string;
+  streamable?: boolean;
+  commentable?: boolean;
+  /** Artist name when different from the uploader. */
+  metadata_artist?: string;
+  /** Supply a Blob or File to update artwork using multipart form data. */
+  artwork_data?: Blob;
+  /** Set to false to hide play and favorite counts. */
+  reveal_stats?: boolean;
+  /** Set to false to hide comments. */
+  reveal_comments?: boolean;
   /** New track title */
   title?: string;
   /** New track description */
@@ -72,5 +87,5 @@ export const updateTrack = (
     path: `/tracks/${trackId}`,
     method: "PUT",
     token,
-    body: { track: params },
+    body: metadataBody("track", params),
   });

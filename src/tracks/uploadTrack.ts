@@ -29,6 +29,10 @@ export interface UploadTrackParams {
   downloadable?: boolean;
   license?: string;
   commentable?: boolean;
+  /** Set to false to hide play and favorite counts. */
+  reveal_stats?: boolean;
+  /** Set to false to hide comments. */
+  reveal_comments?: boolean;
   isrc?: string;
   /** Artwork image (`track[artwork_data]`). PRO users. */
   artwork_data?: Blob | File | Uint8Array | ArrayBuffer;
@@ -81,6 +85,8 @@ export const uploadTrack = (
   if (params.streamable !== undefined) form.append("track[streamable]", String(params.streamable));
   if (params.downloadable !== undefined) form.append("track[downloadable]", String(params.downloadable));
   if (params.commentable !== undefined) form.append("track[commentable]", String(params.commentable));
+  if (params.reveal_stats !== undefined) form.append("track[reveal_stats]", String(params.reveal_stats));
+  if (params.reveal_comments !== undefined) form.append("track[reveal_comments]", String(params.reveal_comments));
   if (params.artwork_data) {
     const art = toBlob(params.artwork_data, "image/jpeg");
     const artName = (typeof File !== "undefined" && params.artwork_data instanceof File)

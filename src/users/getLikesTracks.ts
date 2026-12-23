@@ -1,5 +1,5 @@
 import { scFetch } from "../client/http.js";
-import type { SoundCloudTrack, SoundCloudPaginatedResponse } from "../types/api.js";
+import type { SoundCloudLiked, SoundCloudTrack, SoundCloudPaginatedResponse } from "../types/api.js";
 
 /**
  * Fetch tracks liked by a user.
@@ -21,5 +21,5 @@ import type { SoundCloudTrack, SoundCloudPaginatedResponse } from "../types/api.
  *
  * @see https://developers.soundcloud.com/docs/api/explorer/open-api#/users/get_users__user_id__likes_tracks
  */
-export const getUserLikesTracks = (token: string, userId: string | number, limit?: number, cursor?: string): Promise<SoundCloudPaginatedResponse<SoundCloudTrack>> =>
+export const getUserLikesTracks = (token: string, userId: string | number, limit?: number, cursor?: string): Promise<SoundCloudPaginatedResponse<SoundCloudLiked<SoundCloudTrack>>> =>
   scFetch({ path: `/users/${userId}/likes/tracks?${limit ? `limit=${limit}&` : ""}${cursor ? `cursor=${cursor}&` : ""}linked_partitioning=true`, method: "GET", token });
